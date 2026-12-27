@@ -1,141 +1,272 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant">
 	<head>
 		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 		<title>茄芷袋異聞錄・渡口最後一夜</title>
 		<style>
+*, *::before, *::after {
+	box-sizing: border-box;
+}
+
 html, body, #canvas {
 	margin: 0;
 	padding: 0;
 	border: 0;
 }
 
-body {
-	color: white;
-	background-color: black;
+html, body {
+	width: 100%;
+	height: 100%;
 	overflow: hidden;
+	background-color: #183C40;
+	color: #F3E5C8;
+	font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
 	touch-action: none;
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+	-webkit-tap-highlight-color: transparent;
 }
 
 #canvas {
 	display: block;
+	width: 100%;
+	height: 100%;
+	touch-action: none;
 }
 
 #canvas:focus {
 	outline: none;
 }
 
-#status, #status-splash, #status-progress {
-	position: absolute;
-	left: 0;
-	right: 0;
-}
-
-#status, #status-splash {
-	top: 0;
-	bottom: 0;
-}
-
 #status {
-	background-color: #242424;
+	position: fixed;
+	inset: 0;
 	display: flex;
 	flex-direction: column;
 	justify-content: center;
 	align-items: center;
-	visibility: hidden;
+	padding: 20px;
+	background:
+		radial-gradient(circle at 50% 24%, rgba(234, 184, 102, 0.16), transparent 55%),
+		linear-gradient(180deg, #122E32 0%, #183C40 52%, #0F2629 100%);
+	z-index: 10;
+	transition: opacity 0.35s ease;
 }
 
-#status-splash {
-	max-height: 100%;
-	max-width: 100%;
-	margin: auto;
+#status.is-hidden {
+	opacity: 0;
+	pointer-events: none;
 }
 
-#status-splash.show-image--false {
-	display: none;
+.ink-card {
+	width: min(560px, 94vw);
+	background: rgba(24, 60, 64, 0.92);
+	border: 2px solid #EAB866;
+	border-radius: 14px;
+	box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(243, 229, 200, 0.18);
+	padding: 24px 22px 22px;
+	text-align: center;
 }
 
-#status-splash.fullsize--true {
-	height: 100%;
+.kachi-stripe {
+	display: flex;
+	height: 6px;
+	width: 120px;
+	margin: 0 auto 14px;
+	border-radius: 999px;
+	overflow: hidden;
+	box-shadow: 0 0 10px rgba(234, 184, 102, 0.35);
+}
+
+.kachi-stripe span:nth-child(1) { flex: 1; background: #B74735; }
+.kachi-stripe span:nth-child(2) { flex: 1; background: #2E7D5B; }
+.kachi-stripe span:nth-child(3) { flex: 1; background: #2B5B84; }
+
+.game-title {
+	margin: 0 0 6px;
+	font-size: clamp(22px, 5vw, 30px);
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	color: #F3E5C8;
+	text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+}
+
+.game-subtitle {
+	margin: 0 0 18px;
+	font-size: clamp(13px, 3.2vw, 15px);
+	color: #EAB866;
+	letter-spacing: 0.12em;
+}
+
+.progress-wrap {
 	width: 100%;
-	object-fit: contain;
+	margin: 0 auto 18px;
 }
 
-#status-splash.use-filter--false {
-	image-rendering: pixelated;
+.progress-meta {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	font-size: 14px;
+	color: #F3E5C8;
+	margin-bottom: 8px;
+	gap: 8px;
 }
 
-#status-progress, #status-notice {
-	display: none;
+#status-percent {
+	font-weight: 700;
+	color: #EAB866;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
 }
 
-#status-progress {
-	bottom: 10%;
-	width: 50%;
-	margin: 0 auto;
+.progress-track {
+	width: 100%;
+	height: 14px;
+	background: rgba(11, 28, 30, 0.85);
+	border: 1px solid rgba(234, 184, 102, 0.65);
+	border-radius: 999px;
+	overflow: hidden;
+	position: relative;
+}
+
+#status-bar {
+	width: 0%;
+	height: 100%;
+	background: linear-gradient(90deg, #B74735 0%, #EAB866 60%, #F3E5C8 100%);
+	border-radius: 999px;
+	transition: width 0.18s ease-out;
+}
+
+#status-bar.indeterminate {
+	width: 38%;
+	position: absolute;
+	left: -38%;
+	animation: inkSlide 1.35s ease-in-out infinite;
+}
+
+@keyframes inkSlide {
+	0% { left: -38%; }
+	100% { left: 100%; }
+}
+
+.tips-box {
+	background: rgba(243, 229, 200, 0.09);
+	border: 1px solid rgba(243, 229, 200, 0.25);
+	border-radius: 10px;
+	padding: 13px 14px;
+	text-align: left;
+	font-size: clamp(13px, 3.2vw, 15px);
+	line-height: 1.65;
+	color: #F3E5C8;
+}
+
+.tips-title {
+	font-size: 13px;
+	font-weight: 700;
+	color: #EAB866;
+	letter-spacing: 0.08em;
+	margin-bottom: 6px;
+}
+
+.tips-row {
+	margin: 4px 0;
+}
+
+.tips-row strong {
+	color: #EAB866;
 }
 
 #status-notice {
-	background-color: #5b3943;
-	border-radius: 0.5rem;
-	border: 1px solid #9b3943;
-	color: #e0e0e0;
-	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
-	line-height: 1.3;
-	margin: 0 2rem;
-	overflow: hidden;
-	padding: 1rem;
-	text-align: center;
-	z-index: 1;
+	display: none;
+	margin-top: 14px;
+	padding: 12px 14px;
+	border-radius: 8px;
+	background: rgba(183, 71, 53, 0.25);
+	border: 1px solid #B74735;
+	color: #F3E5C8;
+	font-size: 14px;
+	line-height: 1.5;
+	text-align: left;
+	word-break: break-word;
 }
 		</style>
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" /><style>html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #183C40; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } #canvas { touch-action: none; display: block; }</style>
+
 	</head>
 	<body>
 		<canvas id="canvas">
-			Your browser does not support the canvas tag.
+			您的瀏覽器不支援 Canvas，請使用最新版 Chrome、Safari 或 Edge 開啟。
 		</canvas>
 
 		<noscript>
-			Your browser does not support JavaScript.
+			本遊戲需要啟用 JavaScript 才能遊玩。
 		</noscript>
 
-		<div id="status">
-			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="">
-			<progress id="status-progress"></progress>
-			<div id="status-notice"></div>
+		<div id="status" role="status" aria-live="polite">
+			<div class="ink-card">
+				<div class="kachi-stripe" aria-hidden="true">
+					<span></span><span></span><span></span>
+				</div>
+				<h1 class="game-title">茄芷袋異聞錄</h1>
+				<p class="game-subtitle">渡 口 最 後 一 夜</p>
+
+				<div id="status-progress" class="progress-wrap">
+					<div class="progress-meta">
+						<span id="status-text">正在準備霧津渡口與水墨素材…</span>
+						<span id="status-percent">載入中 0%</span>
+					</div>
+					<div class="progress-track">
+						<div id="status-bar" class="indeterminate"></div>
+					</div>
+				</div>
+
+				<div class="tips-box">
+					<div class="tips-title">操作提示</div>
+					<div class="tips-row">📱 <strong>手機：</strong>點擊地面移動／點 NPC 互動／右下角互動鈕／支援直橫式</div>
+					<div class="tips-row">💻 <strong>電腦：</strong>WASD 移動、Shift 跑步、E 互動、K 技能樹</div>
+				</div>
+
+				<div id="status-notice"></div>
+			</div>
 		</div>
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":29298800,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":29323424,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
 (function () {
 	const statusOverlay = document.getElementById('status');
 	const statusProgress = document.getElementById('status-progress');
+	const statusBar = document.getElementById('status-bar');
+	const statusText = document.getElementById('status-text');
+	const statusPercent = document.getElementById('status-percent');
 	const statusNotice = document.getElementById('status-notice');
 
 	let initializing = true;
-	let statusMode = '';
 
 	function setStatusMode(mode) {
-		if (statusMode === mode || !initializing) {
+		if (!initializing) {
 			return;
 		}
 		if (mode === 'hidden') {
-			statusOverlay.remove();
+			statusOverlay.classList.add('is-hidden');
+			setTimeout(() => {
+				if (statusOverlay && statusOverlay.parentNode) {
+					statusOverlay.remove();
+				}
+			}, 380);
 			initializing = false;
 			return;
 		}
 		statusOverlay.style.visibility = 'visible';
 		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
 		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
-		statusMode = mode;
 	}
 
 	function setStatusNotice(text) {
@@ -143,9 +274,11 @@ const engine = new Engine(GODOT_CONFIG);
 			statusNotice.removeChild(statusNotice.lastChild);
 		}
 		const lines = text.split('\n');
-		lines.forEach((line) => {
+		lines.forEach((line, idx) => {
 			statusNotice.appendChild(document.createTextNode(line));
-			statusNotice.appendChild(document.createElement('br'));
+			if (idx < lines.length - 1) {
+				statusNotice.appendChild(document.createElement('br'));
+			}
 		});
 	}
 
@@ -156,10 +289,14 @@ const engine = new Engine(GODOT_CONFIG);
 		} else if (typeof err === 'string') {
 			setStatusNotice(err);
 		} else {
-			setStatusNotice('An unknown error occurred.');
+			setStatusNotice('發生未知錯誤，請重新整理頁面再試。');
 		}
 		setStatusMode('notice');
 		initializing = false;
+	}
+
+	function formatMB(bytes) {
+		return (bytes / (1024 * 1024)).toFixed(1);
 	}
 
 	const missing = Engine.getMissingFeatures({
@@ -167,49 +304,34 @@ const engine = new Engine(GODOT_CONFIG);
 	});
 
 	if (missing.length !== 0) {
-		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
-			let serviceWorkerRegistrationPromise;
-			try {
-				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
-			} catch (err) {
-				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
-			}
-			// There's a chance that installing the service worker would fix the issue
-			Promise.race([
-				serviceWorkerRegistrationPromise.then((registration) => {
-					if (registration != null) {
-						return Promise.reject(new Error('Service worker already exists.'));
-					}
-					return registration;
-				}).then(() => engine.installServiceWorker()),
-				// For some reason, `getRegistration()` can stall
-				new Promise((resolve) => {
-					setTimeout(() => resolve(), 2000);
-				}),
-			]).then(() => {
-				// Reload if there was no error.
-				window.location.reload();
-			}).catch((err) => {
-				console.error('Error while registering service worker:', err);
-			});
-		} else {
-			// Display the message as usual
-			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
-			displayFailureNotice(missingMsg + missing.join('\n'));
-		}
+		const missingMsg = '您的瀏覽器缺少執行本遊戲所需的功能：\n' + missing.join('\n');
+		displayFailureNotice(missingMsg);
 	} else {
 		setStatusMode('progress');
 		engine.startGame({
 			'onProgress': function (current, total) {
 				if (current > 0 && total > 0) {
-					statusProgress.value = current;
-					statusProgress.max = total;
+					const pct = Math.min(100, Math.floor((current / total) * 100));
+					statusBar.classList.remove('indeterminate');
+					statusBar.style.width = pct + '%';
+					statusPercent.textContent = '載入中 ' + pct + '%';
+					if (pct >= 99) {
+						statusText.textContent = '正在喚醒霧津渡口…';
+					} else {
+						statusText.textContent = '下載遊戲資源（' + formatMB(current) + ' / ' + formatMB(total) + ' MB）';
+					}
 				} else {
-					statusProgress.removeAttribute('value');
-					statusProgress.removeAttribute('max');
+					statusBar.classList.add('indeterminate');
+					statusBar.style.width = '';
+					statusPercent.textContent = '準備中…';
+					statusText.textContent = '正在準備霧津渡口與水墨素材…';
 				}
 			},
 		}).then(() => {
+			statusBar.classList.remove('indeterminate');
+			statusBar.style.width = '100%';
+			statusPercent.textContent = '載入中 100%';
+			statusText.textContent = '渡口已開啟…';
 			setStatusMode('hidden');
 		}, displayFailureNotice);
 	}
