@@ -192,6 +192,94 @@ html, body {
 	text-align: left;
 	word-break: break-word;
 }
+
+#rotate-overlay {
+	position: fixed;
+	inset: 0;
+	display: none;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	padding: 24px;
+	background:
+		radial-gradient(circle at 50% 30%, rgba(234, 184, 102, 0.18), transparent 60%),
+		rgba(15, 38, 41, 0.96);
+	z-index: 9999;
+	text-align: center;
+}
+
+#rotate-overlay.is-visible {
+	display: flex;
+}
+
+.rotate-icon {
+	width: 64px;
+	height: 44px;
+	border: 3px solid #EAB866;
+	border-radius: 10px;
+	margin: 0 auto 16px;
+	position: relative;
+	animation: rotateHint 2.2s ease-in-out infinite;
+}
+
+.rotate-icon::after {
+	content: "";
+	position: absolute;
+	right: 6px;
+	top: 50%;
+	width: 5px;
+	height: 12px;
+	border-radius: 3px;
+	background: #EAB866;
+	transform: translateY(-50%);
+}
+
+@keyframes rotateHint {
+	0%, 20% { transform: rotate(-90deg); }
+	55%, 85% { transform: rotate(0deg); }
+	100% { transform: rotate(-90deg); }
+}
+
+.rotate-title {
+	margin: 0 0 10px;
+	font-size: 20px;
+	font-weight: 700;
+	color: #F3E5C8;
+	letter-spacing: 0.06em;
+}
+
+.rotate-desc {
+	margin: 0 0 18px;
+	font-size: 14px;
+	line-height: 1.65;
+	color: #EAB866;
+}
+
+.rotate-btn {
+	appearance: none;
+	border: 2px solid #EAB866;
+	border-radius: 10px;
+	background: #B74735;
+	color: #F3E5C8;
+	font-family: inherit;
+	font-size: 16px;
+	font-weight: 700;
+	padding: 12px 22px;
+	min-height: 48px;
+	cursor: pointer;
+	box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.rotate-btn:active {
+	transform: scale(0.97);
+}
+
+#rotate-feedback {
+	margin-top: 10px;
+	font-size: 13px;
+	color: #F3E5C8;
+	min-height: 18px;
+}
 		</style>
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
@@ -226,17 +314,87 @@ html, body {
 
 				<div class="tips-box">
 					<div class="tips-title">操作提示</div>
-					<div class="tips-row">📱 <strong>手機：</strong>點擊地面移動／點 NPC 互動／右下角互動鈕／支援直橫式</div>
-					<div class="tips-row">💻 <strong>電腦：</strong>WASD 移動、Shift 跑步、E 互動、K 技能樹</div>
+					<div class="tips-row">📱 <strong>手機：</strong>橫放遊玩・點擊地面移動／左下虛擬方向鍵／右下角互動鈕</div>
+					<div class="tips-row">💻 <strong>電腦：</strong>WASD 移動、Shift 跑步、E 互動、K 技能樹、1–8 切換光照</div>
 				</div>
 
 				<div id="status-notice"></div>
 			</div>
 		</div>
 
+		<div id="rotate-overlay" role="dialog" aria-modal="true" aria-label="請將手機橫放">
+			<div class="ink-card">
+				<div class="kachi-stripe" aria-hidden="true">
+					<span></span><span></span><span></span>
+				</div>
+				<div class="rotate-icon" aria-hidden="true"></div>
+				<h2 class="rotate-title">請將手機橫放以遊玩 3D 萬界渡口</h2>
+				<p class="rotate-desc">橫向畫面可完整瀏覽 3D 河灣老街、技能樹與事件對話框；旋轉手機後將自動回到遊戲。</p>
+				<button id="btn-lock-landscape" class="rotate-btn" type="button">嘗試全螢幕橫向</button>
+				<div id="rotate-feedback"></div>
+			</div>
+		</div>
+
+		<script>
+// 手機 WebGL2 防 lag 優化：於 Godot 引擎初始化前，將行動裝置 DPR 軟上限壓在 1.5x
+(function () {
+	const isMobileTouch = (navigator.maxTouchPoints > 0 || 'ontouchstart' in window)
+		&& (Math.min(window.screen.width || 0, window.screen.height || 0) <= 920
+			|| /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || ''));
+	if (isMobileTouch && typeof window.devicePixelRatio === 'number' && window.devicePixelRatio > 1.5) {
+		try {
+			const clampedDpr = Math.min(window.devicePixelRatio, 1.5);
+			Object.defineProperty(window, 'devicePixelRatio', {
+				configurable: true,
+				get: function () { return clampedDpr; }
+			});
+		} catch (e) {
+			console.warn('DPR clamp skipped:', e);
+		}
+	}
+
+	const rotateOverlay = document.getElementById('rotate-overlay');
+	const rotateBtn = document.getElementById('btn-lock-landscape');
+	const rotateFeedback = document.getElementById('rotate-feedback');
+
+	function updateOrientationOverlay() {
+		const isPortrait = window.innerHeight > window.innerWidth;
+		if (isMobileTouch && isPortrait) {
+			rotateOverlay.classList.add('is-visible');
+		} else {
+			rotateOverlay.classList.remove('is-visible');
+		}
+	}
+
+	window.addEventListener('resize', updateOrientationOverlay, { passive: true });
+	window.addEventListener('orientationchange', updateOrientationOverlay, { passive: true });
+	updateOrientationOverlay();
+
+	if (rotateBtn) {
+		rotateBtn.addEventListener('click', async function () {
+			rotateFeedback.textContent = '';
+			try {
+				const docEl = document.documentElement;
+				if (docEl.requestFullscreen) {
+					await docEl.requestFullscreen();
+				} else if (docEl.webkitRequestFullscreen) {
+					await docEl.webkitRequestFullscreen();
+				}
+				if (screen.orientation && screen.orientation.lock) {
+					await screen.orientation.lock('landscape');
+				}
+				updateOrientationOverlay();
+			} catch (err) {
+				rotateFeedback.textContent = '此瀏覽器不支援自動鎖定，請直接手動將手機轉為橫向。';
+			}
+		});
+	}
+}());
+		</script>
+
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":29323424,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":29483552,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
